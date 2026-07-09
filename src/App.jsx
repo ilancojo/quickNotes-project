@@ -31,29 +31,60 @@ function App() {
       setNotes(notesAfterDelet) // update notes /// [notesAfterDelet] זה כבר מערך - טעות חוזרת
   }
 
-
+  //הוספת מצב עריכה 
+  const [isEditing, setIsEditing] = useState(false)
+  const [editTitle, setEditTitle] = useState("")
+  const [editBody, setEditBody] = useState("")
   const [selectedNote, setSelectedNote] = useState(null)
 
   function openNote(note) {
+    
     setSelectedNote(note)
+    setEditTitle(note.title || "")
+    setEditBody(note.body)
+    setIsEditing(false)
   }
 
   function closeNote() {
     setSelectedNote(null)
+    setIsEditing(false)
   }
 
 
 
+  function updateNote(id, newTitle, newBody) {
+  
+      let noteAfterUpdate = notes.map(note => {
+
+        if(note.id === id){   
+          
+          return {...note,
+                  title: newTitle, //note.title = newTitle לא לעשות שינוי ישיר
+                  body: newBody,
+                  updatedAt: new Date().toLocaleTimeString()
+                }
+        }
+        else{return note }
+      })
+      setNotes(noteAfterUpdate)
+  }
 
 
+  function saveEdit() {
+    updateNote(selectedNote.id, editTitle, editBody)
+
+    setSelectedNote({
+      ...selectedNote,
+      title: editTitle,
+      body: editBody,
+      updatedAt: new Date().toLocaleTimeString()
+    })
+
+    setIsEditing(false)
+  }
 
 
-
-
-
-  //NotesGrid צריך לקבל גם את פונקציית המחיקה
   return (
-    
     <div>
       <Modal
         opened={selectedNote !== null}
@@ -63,10 +94,30 @@ function App() {
       >
         {selectedNote && (
             <div>
-              <small>{selectedNote.createdAt}</small>
-              <p>{selectedNote.body}</p>
+              {isEditing ? (
+                <div>
+                  <input
+                    value={editTitle}
+                    onChange={(event) => setEditTitle(event.target.value)}
+                  />
+
+                  <textarea
+                    value={editBody}
+                    onChange={(event) => setEditBody(event.target.value)}
+                  />
+
+                  <button onClick={saveEdit}>Save</button>
+                  <button onClick={() => setIsEditing(false)}>Cancel</button>
+                </div>
+              ) : (
+                <div>
+                  <small>{selectedNote.createdAt}</small>
+                  <p>{selectedNote.body}</p>
+                  <button onClick={() => setIsEditing(true)}>Edit</button>
+                </div>
+              )}
             </div>
-        )}
+          )}
       </Modal>
       
       <NoteForm addNote={addNote} />

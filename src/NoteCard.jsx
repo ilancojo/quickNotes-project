@@ -3,12 +3,13 @@
 function NoteCard({ note , deleteNote }) {
 
 
-  return (
+  return (  //נותן אופציה שיהיה גם ריק -הכותרת
     <div>
+        {note.title && <h3>{note.title}</h3>}
         <small>{note.createdAt}   
                <button onClick={() => deleteNote(note.id)}> Delete </button> 
         </small>
-        <h3>{note.body}</h3>
+        <h4>{note.body}</h4>
 
     </div>
   )

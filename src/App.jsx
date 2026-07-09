@@ -1,16 +1,19 @@
 import { useState } from "react"
 import NotesGrid from "./NotesGrid"
 import NoteForm from "./NoteForm"
+import './App.css'
+
 
 function App() {
   const [notes, setNotes] = useState([])
 
-  function addNote(body){// -מוסיף את הפתק לgrid 
+  function addNote(body ,title){// -מוסיף את הפתק לgrid 
       
       if (!body.trim()) return// validate
        // create new note
       let newNote = {
         id : crypto.randomUUID() ,// פונקציה של הדפדפן מצפין ונותן מספר יחודי רנדומלי -מחרוזת
+        title: title,
         body: body , 
         createdAt: new Date().toLocaleTimeString() 
       }
@@ -22,6 +25,7 @@ function App() {
       
       let validateDelete = confirm("Are you sure you want to delete your note?")// validate
       if (!validateDelete) return //לא אישר לא עושים מחיקה 
+      
       let notesAfterDelet = notes.filter(note => (note.id !== id))//Update 
       setNotes(notesAfterDelet) // update notes /// [notesAfterDelet] זה כבר מערך - טעות חוזרת
   }

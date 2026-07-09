@@ -182,3 +182,9 @@
     border-right-color: var(--border);
   }
 }
+
+
+.note-textarea {
+  resize: none;
+  overflow: hidden;
+}

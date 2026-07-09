@@ -1,47 +1,60 @@
-import { useState } from "react"
-import NotesGrid from "./NotesGrid"
+import { useEffect, useState } from "react"
+import { Modal } from "@mantine/core"
 import NoteForm from "./NoteForm"
-import './App.css'
+import NotesGrid from "./NotesGrid"
+import "./App.css"
 
-import { Modal } from '@mantine/core'
-
+const STORAGE_KEY = "quick-notes"
 
 function App() {
-  const [notes, setNotes] = useState([])
+  // Step 7: טוענים notes מ-localStorage פעם אחת כשהאפליקציה עולה
+  const [notes, setNotes] = useState(() => {
+    const savedNotes = localStorage.getItem(STORAGE_KEY)
+    return savedNotes ? JSON.parse(savedNotes) : []
+  })
 
-  function addNote(body ,title){// -מוסיף את הפתק לgrid 
-      
-      if (!body.trim()) return// validate
-       // create new note
-      let newNote = {
-        id : crypto.randomUUID() ,// פונקציה של הדפדפן מצפין ונותן מספר יחודי רנדומלי -מחרוזת
-        title: title,
-        body: body , 
-        createdAt: new Date().toLocaleTimeString() 
-      }  
-      setNotes([...notes, newNote])// update notes
-  }
-
-  function deleteNote(id){
-      
-      let validateDelete = confirm("Are you sure you want to delete your note?")// validate
-      if (!validateDelete) return //לא אישר לא עושים מחיקה 
-      
-      let notesAfterDelet = notes.filter(note => (note.id !== id))//Update 
-      setNotes(notesAfterDelet) // update notes /// [notesAfterDelet] זה כבר מערך - טעות חוזרת
-  }
-
-  //הוספת מצב עריכה 
+  const [selectedNote, setSelectedNote] = useState(null)
   const [isEditing, setIsEditing] = useState(false)
   const [editTitle, setEditTitle] = useState("")
   const [editBody, setEditBody] = useState("")
-  const [selectedNote, setSelectedNote] = useState(null)
+  const [editCategory, setEditCategory] = useState("Personal")
+
+  // Step 9: state לחיפוש וסינון
+  const [searchTerm, setSearchTerm] = useState("")
+  const [categoryFilter, setCategoryFilter] = useState("All")
+
+  // Step 7: כל פעם ש-notes משתנה, שומרים אותו ב-localStorage
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(notes))
+  }, [notes])
+
+  function addNote(body, title, category) {
+    if (!body.trim()) return
+
+    const newNote = {
+      id: crypto.randomUUID(),
+      title,
+      body,
+      category,
+      createdAt: new Date().toLocaleString(),
+      updatedAt: null,
+    }
+
+    setNotes([...notes, newNote])
+  }
+
+  function deleteNote(id) {
+    const shouldDelete = confirm("Are you sure you want to delete your note?")
+    if (!shouldDelete) return
+
+    setNotes(notes.filter(note => note.id !== id))
+  }
 
   function openNote(note) {
-    
     setSelectedNote(note)
     setEditTitle(note.title || "")
     setEditBody(note.body)
+    setEditCategory(note.category || "Personal")
     setIsEditing(false)
   }
 
@@ -50,42 +63,78 @@ function App() {
     setIsEditing(false)
   }
 
+  function updateNote(id, newTitle, newBody, newCategory) {
+    const updatedAt = new Date().toLocaleString()
 
+    const updatedNotes = notes.map(note => {
+      if (note.id !== id) return note
 
-  function updateNote(id, newTitle, newBody) {
-  
-      let noteAfterUpdate = notes.map(note => {
-
-        if(note.id === id){   
-          
-          return {...note,
-                  title: newTitle, //note.title = newTitle לא לעשות שינוי ישיר
-                  body: newBody,
-                  updatedAt: new Date().toLocaleTimeString()
-                }
-        }
-        else{return note }
-      })
-      setNotes(noteAfterUpdate)
-  }
-
-
-  function saveEdit() {
-    updateNote(selectedNote.id, editTitle, editBody)
-
-    setSelectedNote({
-      ...selectedNote,
-      title: editTitle,
-      body: editBody,
-      updatedAt: new Date().toLocaleTimeString()
+      return {
+        ...note,
+        title: newTitle,
+        body: newBody,
+        category: newCategory,
+        updatedAt,
+      }
     })
+
+    setNotes(updatedNotes)
+
+    // מעדכנים גם את הפתק שמוצג במודל
+    setSelectedNote(prevNote => ({
+      ...prevNote,
+      title: newTitle,
+      body: newBody,
+      category: newCategory,
+      updatedAt,
+    }))
 
     setIsEditing(false)
   }
 
+  // Step 9: סינון לפי חיפוש וקטגוריה
+  const filteredNotes = notes.filter(note => {
+    const search = searchTerm.toLowerCase()
+
+    const matchesSearch =
+      note.title?.toLowerCase().includes(search) ||
+      note.body.toLowerCase().includes(search)
+
+    const matchesCategory =
+      categoryFilter === "All" || note.category === categoryFilter
+
+    return matchesSearch && matchesCategory
+  })
 
   return (
     <div>
+      <h1>QuickNotes</h1>
+
+      <NoteForm addNote={addNote} />
+
+      <div className="filters">
+        <input
+          placeholder="Search notes..."
+          value={searchTerm}
+          onChange={event => setSearchTerm(event.target.value)}
+        />
+
+        {["All", "Personal", "Work", "Study"].map(category => (
+          <button
+            key={category}
+            onClick={() => setCategoryFilter(category)}
+          >
+            {category}
+          </button>
+        ))}
+      </div>
+
+      <NotesGrid
+        notes={filteredNotes}
+        deleteNote={deleteNote}
+        openNote={openNote}
+      />
+
       <Modal
         opened={selectedNote !== null}
         onClose={closeNote}
@@ -93,38 +142,66 @@ function App() {
         centered
       >
         {selectedNote && (
-            <div>
-              {isEditing ? (
-                <div>
-                  <input
-                    value={editTitle}
-                    onChange={(event) => setEditTitle(event.target.value)}
-                  />
+          <div>
+            {isEditing ? (
+              <div className="edit-form">
+                <input
+                  value={editTitle}
+                  onChange={event => setEditTitle(event.target.value)}
+                  placeholder="Title"
+                />
 
-                  <textarea
-                    value={editBody}
-                    onChange={(event) => setEditBody(event.target.value)}
-                  />
+                <textarea
+                  value={editBody}
+                  onChange={event => setEditBody(event.target.value)}
+                />
 
-                  <button onClick={saveEdit}>Save</button>
-                  <button onClick={() => setIsEditing(false)}>Cancel</button>
-                </div>
-              ) : (
-                <div>
-                  <small>{selectedNote.createdAt}</small>
-                  <p>{selectedNote.body}</p>
-                  <button onClick={() => setIsEditing(true)}>Edit</button>
-                </div>
-              )}
-            </div>
-          )}
+                <select
+                  value={editCategory}
+                  onChange={event => setEditCategory(event.target.value)}
+                >
+                  <option>Personal</option>
+                  <option>Work</option>
+                  <option>Study</option>
+                </select>
+
+                <button
+                  onClick={() =>
+                    updateNote(
+                      selectedNote.id,
+                      editTitle,
+                      editBody,
+                      editCategory
+                    )
+                  }
+                >
+                  Save
+                </button>
+
+                <button onClick={() => setIsEditing(false)}>
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <div>
+                <small>Created: {selectedNote.createdAt}</small>
+
+                {selectedNote.updatedAt && (
+                  <small> Updated: {selectedNote.updatedAt}</small>
+                )}
+
+                <p>{selectedNote.body}</p>
+
+                <button onClick={() => setIsEditing(true)}>
+                  Edit
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </Modal>
-      
-      <NoteForm addNote={addNote} />
-      <NotesGrid notes={notes} deleteNote={deleteNote} openNote={openNote} />
     </div>
   )
 }
-
 
 export default App

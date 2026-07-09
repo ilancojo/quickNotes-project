@@ -1,45 +1,58 @@
-import { useEffect, useRef, useState } from "react"//import addNote from './App' לא צריך לייבא כי 
 
-function NoteForm({addNote}) {    //מקבל את addNote דרך props
-  const [body, setBody] = useState("")
+import { useEffect, useRef, useState } from "react"
+
+function NoteForm({ addNote }) {  //מקבל את addNote דרך props
   const [title, setTitle] = useState("")
+  const [body, setBody] = useState("")
+  const [category, setCategory] = useState("Personal")
 
-  function handleSubmit(event) {
-    event.preventDefault()
-    addNote( body, title)   // call addNote
-    setBody("") ;   // clear body
-    setTitle("")   // clear header
-  }
+  const textareaRef = useRef(null)
 
-  const inputRef = useRef (null);
-  
+  // Step 3.1: הגדלה אוטומטית של textarea לפי התוכן
   useEffect(() => {
-    const textarea = inputRef.current
-
+    const textarea = textareaRef.current
     if (!textarea) return
 
     textarea.style.height = "auto"
     textarea.style.height = `${textarea.scrollHeight}px`// מגדיל בהתאם לגודל הטקסט -מונע גלילה 
   }, [body])
 
+  function handleSubmit(event) {
+    event.preventDefault()
 
+    addNote(body, title, category)
+
+    setTitle("")
+    setBody("")
+    setCategory("Personal")
+  }
 
   return (
-    <form onSubmit={handleSubmit}>  
+    <form onSubmit={handleSubmit} className="note-form">
       <input
-       placeholder ="Optional title..." 
-       value={title} 
-       onChange = {(event) => setTitle(event.target.value)}
-       />
+        placeholder="Optional title..."
+        value={title}
+        onChange={event => setTitle(event.target.value)}
+      />
 
       <textarea
-       className="note-textarea"
-       placeholder ="your note..." 
-       value={body} 
-       ref={inputRef}
-       onChange = {(event) => setBody(event.target.value)}
-       />
-      <button >Add Note</button>
+        ref={textareaRef}
+        className="note-textarea"
+        placeholder="Your note..."
+        value={body}
+        onChange={event => setBody(event.target.value)}
+      />
+
+      <select
+        value={category}
+        onChange={event => setCategory(event.target.value)}
+      >
+        <option>Personal</option>
+        <option>Work</option>
+        <option>Study</option>
+      </select>
+
+      <button>Add Note</button>
     </form>
   )
 }
